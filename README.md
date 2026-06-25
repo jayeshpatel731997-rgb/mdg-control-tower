@@ -2,11 +2,11 @@
 
 Portfolio-ready Supply Chain Master Data Governance Control Tower.
 
-This project validates synthetic ERP-style supply chain master data, turns data-quality failures into steward-owned exceptions, and provides the backend foundation for simulating how bad master data affects planning, inventory, and service.
+This project validates synthetic ERP-style supply chain master data, turns data-quality failures into steward-owned exceptions, and shows how bad master data can distort planning, inventory, and service.
 
 All data in this repository is synthetic and generated for demonstration purposes.
 
-## Phase 1 Scope
+## Current Scope
 
 Implemented:
 
@@ -17,15 +17,16 @@ Implemented:
 - Python validation rule engine
 - Validation exceptions with severity, owner, workflow status, business impact, and timestamps
 - API endpoints for seeding, validation, rule catalog, domains, KPIs, and exception workflow updates
+- React/Vite/TypeScript control tower frontend
+- Executive overview, domain health, exception backlog, rule catalog, impact simulator, and golden master export pages
+- Minimal backend impact simulator endpoint
+- Minimal CSV export endpoints for cleaned master-data extracts
 - pytest coverage for seed generation, validation rules, workflow status updates, and API smoke behavior
 
 Not yet implemented:
 
-- React/Vite frontend
-- Impact simulator package behavior
-- Golden master export UI
 - Docker Compose
-- Screenshots
+- Real ERP connectors or production identity/access control
 
 ## Business Problem
 
@@ -38,9 +39,10 @@ This app demonstrates how analytics teams can operationalize master data governa
 ```text
 apps/
   api/                 FastAPI backend
+  web/                 React/Vite frontend
 packages/
   rule_engine/         Validation rules and exception builder
-  impact_simulator/    Placeholder package for a later phase
+  impact_simulator/    Directional planning impact estimator
 data/
   seeds/               Synthetic ERP-style data generator
 tests/                 pytest suite
@@ -57,14 +59,29 @@ pip install -r requirements.txt
 
 ## Run Locally
 
+Backend:
+
 ```powershell
-uvicorn apps.api.app.main:app --reload
+.\.venv\Scripts\python -m uvicorn apps.api.app.main:app --reload
 ```
 
 API docs:
 
 - Swagger UI: http://127.0.0.1:8000/docs
 - Health check: http://127.0.0.1:8000/health
+
+Frontend:
+
+```powershell
+cd apps\web
+npm install
+npm run dev
+```
+
+Web app:
+
+- Vite dev server: http://127.0.0.1:5173
+- Optional API override: set `VITE_API_BASE_URL` before running `npm run dev`
 
 ## Seed The Database
 
@@ -96,16 +113,29 @@ curl http://127.0.0.1:8000/kpis/data-quality-health
 ## Test
 
 ```powershell
-pytest
+.\.venv\Scripts\python -m pytest
+cd apps\web
+npm run build
 ```
 
 ## Demo Flow
 
-1. Seed dirty synthetic ERP-style records.
-2. Run validation.
-3. Review health KPIs and exception backlog.
-4. Assign an exception and move it through `open`, `assigned`, `in_review`, `approved`, `rejected`, or `resolved`.
-5. Explain how bad lead times, MOQ, lot size, source list, and BOM data affect planning reliability.
+1. Start the FastAPI backend and React frontend.
+2. In the frontend, confirm `Backend online`.
+3. Click `Seed dirty data + validate` to load synthetic ERP-style master data and create visible exceptions.
+4. Use Executive Overview to discuss why master data quality matters for MRP, inventory buffers, sourcing, and service levels.
+5. Use Domain Health to show which domains are creating the largest operational risk.
+6. Use Exception Backlog to move a failure through `open`, `assigned`, `in_review`, `approved`, `rejected`, or `resolved`.
+7. Use Rule Catalog to explain transparent governance logic, not black-box scoring.
+8. Use Impact Simulator to show directional inventory distortion, service-risk exposure, and planning volatility.
+9. Use Golden Master Export to download cleaned CSV extracts for materials, suppliers, BOMs, and source lists.
+
+Interview framing:
+
+- Supply chain operations: bad master data causes late purchase orders, excess stock, shortages, and planner firefighting.
+- ERP and planning systems: lead time, MOQ, source list, safety stock, and BOM quality directly shape MRP outputs.
+- Analytics leadership: the control tower translates raw data defects into prioritized exceptions, owners, workflow states, and business impact.
+- Six-figure analytics roles: this demonstrates full-stack analytics product thinking across data modeling, rules, API design, frontend UX, testing, and executive storytelling.
 
 ## KPIs
 
@@ -115,6 +145,12 @@ pytest
 - Exceptions by severity
 - Exceptions by domain
 - Rule catalog count
+- Overall data-quality score
+- Duplicate rate
+- Referential-integrity failures
+- Inventory distortion estimate
+- Service-risk exposure estimate
+- Exception SLA aging
 
 ## API Endpoint List
 
@@ -122,18 +158,21 @@ See [docs/api.md](docs/api.md).
 
 ## Screenshots
 
-Placeholders for later phases:
+See [docs/screenshots/README.md](docs/screenshots/README.md).
 
-- Executive data-quality health page
-- Exception backlog page
-- Rule catalog page
-- Impact simulator page
-- Golden master export page
+Expected placeholders:
+
+- Executive Overview
+- Domain Health
+- Exception Backlog
+- Rule Catalog
+- Impact Simulator
+- Golden Master Export
 
 ## Limitations
 
 - Local MVP defaults to SQLite.
-- PostgreSQL is supported through `DATABASE_URL` but no Docker Compose is included in Phase 1.
+- PostgreSQL is supported through `DATABASE_URL` but no Docker Compose is included yet.
 - Validation rules are intentionally transparent Python functions, not a full rules DSL.
+- Impact simulation is directional and synthetic, not a financial forecast.
 - Seed data is synthetic and should not be represented as real company data.
-

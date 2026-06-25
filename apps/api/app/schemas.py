@@ -114,3 +114,21 @@ class RuleCatalogItem(BaseModel):
     severity: str
     description: str
     business_impact: str
+
+
+class ImpactDriver(BaseModel):
+    driver: str
+    rule_code: str
+    exceptions: int
+    impact: str
+
+
+class ImpactSummaryOut(BaseModel):
+    inventory_distortion_percent: float
+    service_risk_exposure_percent: float
+    planning_volatility_index: float
+    impacted_materials: int
+    estimated_excess_inventory_units: int
+    estimated_stockout_risk_units: int
+    drivers: list[ImpactDriver]
+    generated_at: datetime

@@ -3,8 +3,12 @@ from __future__ import annotations
 from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+import csv
+from io import StringIO
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -20,6 +24,7 @@ from apps.api.app.models import (
 from apps.api.app.schemas import (
     BOMOut,
     ExceptionStatusUpdate,
+    ImpactSummaryOut,
     MaterialOut,
     PlantOut,
     RuleCatalogItem,
@@ -30,6 +35,7 @@ from apps.api.app.schemas import (
     ValidationRunResponse,
 )
 from data.seeds.generate_seed_data import seed_database
+from packages.impact_simulator import simulate_master_data_impact
 from packages.rule_engine.engine import build_exception_model, run_validation
 from packages.rule_engine.rules import RULE_CATALOG
 
@@ -49,6 +55,17 @@ app = FastAPI(
     description="Supply Chain Master Data Governance Control Tower backend.",
     version="0.1.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -198,3 +215,100 @@ def data_quality_health(db: Session = Depends(get_db)) -> dict[str, object]:
         "by_domain": by_domain,
         "rule_count": len(RULE_CATALOG),
     }
+
+
+@app.get("/impact-simulator/summary", response_model=ImpactSummaryOut)
+def impact_simulator_summary(db: Session = Depends(get_db)) -> ImpactSummaryOut:
+    return ImpactSummaryOut(**simulate_master_data_impact(db).__dict__)
+
+
+@app.get("/exports/golden-master/{domain}.csv")
+def export_golden_master(domain: str, db: Session = Depends(get_db)) -> Response:
+    exporters = {
+        "materials": (
+            Material,
+            [
+                "material_number",
+                "description",
+                "material_type",
+                "base_uom",
+                "status",
+                "planner_owner",
+                "safety_stock",
+            ],
+        ),
+        "suppliers": (
+            Supplier,
+            ["supplier_number", "name", "country", "status", "quality_rating"],
+        ),
+        "boms": (
+            BOM,
+            [
+                "parent_material_number",
+                "component_material_number",
+                "plant_code",
+                "quantity_per",
+                "scrap_percent",
+                "status",
+            ],
+        ),
+        "source-lists": (
+            SupplierMaterial,
+            [
+                "material_number",
+                "supplier_number",
+                "plant_code",
+                "approved_source",
+                "lead_time_days",
+                "moq",
+                "lot_size",
+                "status",
+            ],
+        ),
+    }
+    if domain not in exporters:
+        raise HTTPException(status_code=404, detail="Unsupported export domain")
+
+    model, columns = exporters[domain]
+    records = list(db.scalars(select(model).order_by(model.id)))
+    exception_records = list(db.scalars(select(ValidationException)))
+    blocked_keys = {
+        exception.record_key
+        for exception in exception_records
+        if exception.status != "resolved" and exception.severity in {"critical", "high"}
+    }
+
+    clean_records = [
+        record for record in records if export_record_key(domain, record) not in blocked_keys
+    ]
+    buffer = StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=columns)
+    writer.writeheader()
+    for record in clean_records:
+        writer.writerow({column: getattr(record, column) for column in columns})
+
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="golden-master-{domain}.csv"'},
+    )
+
+
+def export_record_key(domain: str, record: object) -> str:
+    if domain == "materials":
+        return getattr(record, "material_number")
+    if domain == "suppliers":
+        return getattr(record, "supplier_number")
+    if domain == "source-lists":
+        return (
+            f"{getattr(record, 'material_number') or 'MISSING'}|"
+            f"{getattr(record, 'supplier_number') or 'MISSING'}|"
+            f"{getattr(record, 'plant_code') or 'MISSING'}"
+        )
+    if domain == "boms":
+        return (
+            f"{getattr(record, 'parent_material_number') or 'MISSING'}>"
+            f"{getattr(record, 'component_material_number') or 'MISSING'}@"
+            f"{getattr(record, 'plant_code') or 'MISSING'}"
+        )
+    return ""

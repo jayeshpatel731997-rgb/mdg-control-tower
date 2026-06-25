@@ -47,3 +47,17 @@ Example payload:
 
 - `GET /kpis/data-quality-health` - Return executive health counts for the control tower.
 
+## Impact Simulator
+
+- `GET /impact-simulator/summary` - Return directional estimates for inventory distortion, service-risk exposure, planning volatility, impacted materials, estimated excess inventory units, estimated stockout-risk units, and impact drivers.
+
+The impact simulator uses synthetic validation exceptions and simple directional scoring. It is intended for demo storytelling, not production financial forecasting.
+
+## Golden Master Exports
+
+- `GET /exports/golden-master/materials.csv` - Download cleaned material extract.
+- `GET /exports/golden-master/suppliers.csv` - Download cleaned supplier extract.
+- `GET /exports/golden-master/boms.csv` - Download cleaned BOM extract.
+- `GET /exports/golden-master/source-lists.csv` - Download cleaned source-list extract.
+
+Exports exclude records whose domain-specific record key matches unresolved critical or high-severity exceptions.

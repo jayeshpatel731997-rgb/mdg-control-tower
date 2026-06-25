@@ -42,3 +42,26 @@ def test_rule_catalog_endpoint(client):
     assert response.status_code == 200
     assert len(response.json()) >= 10
 
+
+def test_impact_simulator_summary_endpoint(client):
+    client.post("/seed?dirty=true&reset=false")
+    client.post("/validation/run")
+
+    response = client.get("/impact-simulator/summary")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["inventory_distortion_percent"] > 0
+    assert payload["service_risk_exposure_percent"] > 0
+    assert len(payload["drivers"]) == 5
+
+
+def test_golden_master_export_endpoint(client):
+    client.post("/seed?dirty=true&reset=false")
+    client.post("/validation/run")
+
+    response = client.get("/exports/golden-master/materials.csv")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert "material_number,description,material_type" in response.text
