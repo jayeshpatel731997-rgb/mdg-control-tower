@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+mdg_control_tower.db
+*.sqlite
+*.sqlite3
+.env
+.codex-remote-attachments/
+node_modules/
+dist/
+build/
