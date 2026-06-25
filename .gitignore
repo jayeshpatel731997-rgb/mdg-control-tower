@@ -1,19 +1,80 @@
-.venv/
+# Python bytecode and caches
 __pycache__/
-*.pyc
-*.tsbuildinfo
+*.py[codz]
+*$py.class
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-htmlcov/
+.dmypy.json
+dmypy.json
 .coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+*.py.cover
+
+# Python environments and packaging
+.venv/
+env/
+venv/
+ENV/
+.Python
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Local databases and environment
 mdg_control_tower.db
 *.sqlite
 *.sqlite3
+db.sqlite3
+db.sqlite3-journal
 .env
-.codex-remote-attachments/
+.envrc
+
+# Frontend dependencies and builds
 node_modules/
-dist/
-build/
+apps/web/node_modules/
+apps/web/dist/
+*.tsbuildinfo
 apps/web/vite.config.js
 apps/web/vite.config.d.ts
+
+# Tooling and editor state
+.cache/
+.tox/
+.nox/
+.hypothesis/
+.ipynb_checkpoints/
+.ropeproject
+.spyderproject
+.spyproject
+.pyre/
+.pytype/
+.pdm-python
+.pdm-build/
+.pixi/
+__pypackages__/
+tempCodeRunnerFile.py
+
+# Logs and generated local files
+*.log
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Codex prompt attachments and local generated state
+.codex-remote-attachments/
