@@ -233,6 +233,8 @@ git diff --check
 
 Current test coverage includes seed generation, validation rules, exception workflow updates, API smoke behavior, golden master exports, and impact simulator estimates.
 
+GitHub Actions runs the backend tests, Python bytecode compilation, frontend production build, and high-severity dependency audit for every pull request and push to `main`.
+
 ## Limitations
 
 - Synthetic data only; no customer, supplier, or ERP production data is included.
@@ -249,7 +251,6 @@ Current test coverage includes seed generation, validation rules, exception work
 - Scenario-based impact simulator inputs.
 - Better steward assignment and exception history.
 - Domain-specific golden master export filters.
-- CI workflow for backend tests and frontend build.
 - Additional screenshots for every page.
 
 ## Interview Talking Points
